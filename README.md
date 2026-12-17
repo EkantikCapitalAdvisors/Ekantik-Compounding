@@ -27,11 +27,13 @@ Source: the public options journal behind
 - **Risk figures** are Monte Carlo: 200,000 five-year paths per setting, 54 fills a year,
   outcomes drawn from the journal's realized R-multiples, a fixed fraction of equity risked
   per trade, losses capped at the premium paid.
-- **The compounding ladder** is arithmetic, set by the visitor. Each step every unit of size
-  banks one profit buffer, then one unit is added if total risk per trade stays inside the
-  2% ceiling. Its constants sit in `LD` in `js/main.js`: the $50,000 start, the 2% ceiling,
-  1x = ten trades of risk, and the record's pace (+0.514R x 54.2 fills = about 27.8R a year).
-  Terms that ask for a faster pace than the record are marked on the panel.
+- **The compounding ladder** is arithmetic, set by the visitor, with the edge held constant.
+  Risk per trade is held in dollars until the account has banked the profit buffer, then it
+  is raised in proportion to the account. The visitor sets risk per trade, the buffer and the
+  time frame. Time to reach the buffer is an output: buffer / (pace x risk per trade), so a
+  larger buffer always compounds more slowly. Constants sit in `LD` in `js/main.js`: the
+  $50,000 start, 1x = ten trades of risk, and the record's pace (+0.514R x 54.2 fills = about
+  27.8R a year). The edge can be set weaker than the record, never stronger.
 - **The hero strip** fetches the live journal in the browser and falls back to the dated
   snapshot if it cannot be reached. Everything else on the page is the dated snapshot.
 
