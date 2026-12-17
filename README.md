@@ -12,7 +12,7 @@ $10,000 model portfolio and demonstrated on a live $50,000 account.
 |---|---|
 | `index.html` | The page. All copy, inline SVG charts, disclosures. |
 | `css/style.css` | Styles. Navy, gold, ivory. Cormorant Garamond + DM Sans. |
-| `js/main.js` | Scroll reveals, the risk dial, the live record strip. No libraries. |
+| `js/main.js` | Scroll reveals, the risk dial, the live record strip, the compounding ladder. No libraries. |
 | `tools/edge_model.py` | Reproduces every computed figure quoted on the page. |
 | `data/options_trades_snapshot.json` | The journal snapshot the figures were computed from (38 closed fills, through Dec 15, 2026). |
 | `data/edge_model.json` | Output of the model run. The audit trail for the page's numbers. |
@@ -27,6 +27,11 @@ Source: the public options journal behind
 - **Risk figures** are Monte Carlo: 200,000 five-year paths per setting, 54 fills a year,
   outcomes drawn from the journal's realized R-multiples, a fixed fraction of equity risked
   per trade, losses capped at the premium paid.
+- **The compounding ladder** is arithmetic, set by the visitor. Each step every unit of size
+  banks one profit buffer, then one unit is added if total risk per trade stays inside the
+  2% ceiling. Its constants sit in `LD` in `js/main.js`: the $50,000 start, the 2% ceiling,
+  1x = ten trades of risk, and the record's pace (+0.514R x 54.2 fills = about 27.8R a year).
+  Terms that ask for a faster pace than the record are marked on the panel.
 - **The hero strip** fetches the live journal in the browser and falls back to the dated
   snapshot if it cannot be reached. Everything else on the page is the dated snapshot.
 

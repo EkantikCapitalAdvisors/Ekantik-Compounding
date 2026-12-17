@@ -3,6 +3,7 @@
 //   1. Reveal-on-scroll
 //   2. Risk dial (figures precomputed by tools/edge_model.py)
 //   3. Live record strip, read from the public options journal
+//   4. Compounding ladder (arithmetic illustration the visitor sets)
 // =====================================================
 (function () {
     'use strict';
@@ -124,5 +125,147 @@
             $('rec-status').lastChild.textContent = '$10,000 model portfolio · live from the journal';
             if ($('prog-n')) { $('prog-n').textContent = t.length; $('prog-fill').style.setProperty('--w', Math.min(100, t.length) + '%'); }
         }).catch(function () { /* keep the dated snapshot */ });
+    }
+
+    // ── 4. Compounding ladder ───────────────────────────────────────
+    // Arithmetic only. Each step every unit banks one profit buffer, then one
+    // unit is added if total risk per trade stays inside the 2% ceiling.
+    //   stake (1×)   = ten trades of risk (the deepest simulated drawdown at the
+    //                  measured edge was about ten trades of risk)
+    //   record pace  = +0.514R a trade × 54.2 fills a year ≈ 27.8R a year
+    var LD = { start: 50000, ceiling: 0.02, stakeTrades: 10, recordPace: 27.8, goal: 0.36 };
+    var usd = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
+    var usdShort = function (v) {
+        if (v >= 1e6) return '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+        return '$' + Math.round(v / 1e3) + 'K';
+    };
+    var trim = function (v, d) { return v.toFixed(d).replace(/\.?0+$/, ''); };
+    var span = function (months) {
+        var y = Math.floor(months / 12 + 1e-9), m = Math.round(months - y * 12);
+        if (m === 12) { y++; m = 0; }
+        return (y ? y + ' yr' : '') + (y && m ? ' ' : '') + (m || !y ? m + ' mo' : '');
+    };
+    var ladder = function (riskPct, bufX, months, years) {
+        var u = LD.start * riskPct, stake = u * LD.stakeTrades, buffer = stake * bufX;
+        var total = years * 12, whole = Math.floor(total / months + 1e-9), part = (total - whole * months) / months;
+        var acct = LD.start, units = 1, rows = [], peak = 0, t = 0;
+        for (var k = 1; k <= whole + (part > 1e-9 ? 1 : 0); k++) {
+            var f = k <= whole ? 1 : part, share = units * u / acct, profit = units * buffer * f;
+            t += months * f;
+            peak = Math.max(peak, share);
+            rows.push({ k: k, t0: t - months * f, t: t, units: units, risk: units * u, share: share, profit: profit, acct: acct + profit, part: f < 1 });
+            acct += profit;
+            units = Math.max(units, Math.min(units + 1, Math.floor(LD.ceiling * acct / u + 1e-9)));
+        }
+        var last = rows[rows.length - 1];
+        return {
+            u: u, stake: stake, buffer: buffer, rows: rows, end: acct, peak: peak, endShare: last.share, endUnits: last.units,
+            cagr: Math.pow(acct / LD.start, 1 / years) - 1,
+            goalEnd: LD.start * Math.pow(1 + LD.goal, years),
+            pace: LD.stakeTrades * bufX * 12 / months,
+            reserveX: (LD.start - stake) / stake
+        };
+    };
+
+    var ldEls = { risk: $('ld-risk'), buf: $('ld-buf'), time: $('ld-time'), years: $('ld-years') };
+    if (ldEls.risk && ldEls.buf && ldEls.time && ldEls.years && $('ld-chart')) {
+        var CW = 560, CH = 330, CL = 62, CR = 16, CT = 16, CB = 36;
+        var axisStep = function (v) {
+            var raw = v / 4, pow = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / pow;
+            return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * pow;
+        };
+        var yearTicks = function (years, X) {
+            var s = '', every = years > 5 ? 2 : 1;
+            for (var y = 0; y <= years; y += every) {
+                s += '<text class="t" x="' + X(y * 12).toFixed(1) + '" y="' + (CH - CB + 20) + '" text-anchor="' + (y === 0 ? 'start' : (y + every > years ? 'end' : 'middle')) + '">' + (y ? 'Year ' + y : 'Start') + '</text>';
+            }
+            return s;
+        };
+        var paintLadder = function () {
+            var r = +ldEls.risk.value / 100, bx = +ldEls.buf.value, mo = +ldEls.time.value, yrs = +ldEls.years.value;
+            var m = ladder(r, bx, mo, yrs), total = yrs * 12;
+            var fast = m.pace > LD.recordPace + 1e-9;
+
+            // controls
+            $('ld-risk-out').innerHTML = trim(r * 100, 2) + '% <small>' + usd(m.u) + '</small>';
+            $('ld-buf-out').innerHTML = trim(bx, 1) + '× <small>' + usd(m.buffer) + '</small>';
+            $('ld-time-out').textContent = mo + ' months';
+            $('ld-years-out').textContent = yrs + (yrs === 1 ? ' year' : ' years');
+            ldEls.risk.setAttribute('aria-valuetext', trim(r * 100, 2) + ' percent of the starting account, ' + Math.round(m.u) + ' dollars');
+            ldEls.buf.setAttribute('aria-valuetext', trim(bx, 1) + ' times the working stake, ' + Math.round(m.buffer) + ' dollars');
+            ldEls.time.setAttribute('aria-valuetext', mo + ' months');
+            ldEls.years.setAttribute('aria-valuetext', yrs + (yrs === 1 ? ' year' : ' years'));
+            Object.keys(ldEls).forEach(function (key) {
+                var el = ldEls[key];
+                el.style.setProperty('--ceil', ((+el.value - +el.min) / (+el.max - +el.min) * 100) + '%');
+            });
+
+            // the three layers
+            $('ld-x-buf').textContent = trim(bx, 1) + '×';
+            $('ld-a-buf').textContent = usd(m.buffer);
+            $('ld-a-stake').textContent = usd(m.stake);
+            $('ld-x-res').textContent = trim(m.reserveX, 1) + '×';
+            $('ld-a-res').textContent = usd(LD.start - m.stake);
+            $('ld-res-note').textContent = 'Capital standing behind the stake. ' + (m.reserveX > 10 + 1e-9 ? 'Deeper than the 6 to 10× working band: more cushion, a slower ladder.' : m.reserveX < 6 - 1e-9 ? 'Thinner than the 6 to 10× working band, though still inside the 2% ceiling.' : 'Inside the 6 to 10× working band.');
+
+            // readout
+            $('ld-end').textContent = usd(m.end);
+            $('ld-cagr').textContent = (m.cagr * 100).toFixed(1) + '%';
+            $('ld-goal').textContent = usd(m.goalEnd);
+            $('ld-units').textContent = m.endUnits + (m.endUnits === 1 ? ' unit' : ' units');
+            $('ld-share').textContent = (m.peak * 100).toFixed(1) + '% → ' + (m.endShare * 100).toFixed(1) + '%';
+            $('ld-pace').innerHTML = trim(m.pace, 1) + 'R a year<small>The record has run at about 28R</small>';
+            $('ld-total').textContent = 'Total profit ' + usd(m.end - LD.start) + ', before fees and taxes';
+            var gap = m.end >= m.goalEnd ? 'ahead of' : 'behind';
+            $('ld-verdict').textContent = fast
+                ? 'Faster than the record. These terms ask ' + trim(m.pace, 1) + 'R a year of each unit, and the record has run at about 28. Read every figure on this panel as beyond the evidence.'
+                : 'Inside the record. Each unit is asked for ' + trim(m.pace, 1) + 'R a year, and the record has run at about 28. The ladder ends ' + gap + ' the 36% goal path, with risk per trade never above ' + (m.peak * 100).toFixed(1) + '% of the account.';
+            $('ld-verdict').setAttribute('data-tone', fast ? 'warn' : 'ok');
+            $('ladder-calc').setAttribute('data-tone', fast ? 'warn' : 'ok');
+
+            // chart 1: account value against the 36% goal path
+            var top = Math.max(m.end, m.goalEnd), step = axisStep(top), yMax = Math.ceil(top / step - 1e-9) * step;
+            var X = function (t) { return CL + (CW - CL - CR) * t / total; };
+            var Y = function (v) { return CT + (CH - CT - CB) * (1 - v / yMax); };
+            var s = '<svg viewBox="0 0 ' + CW + ' ' + CH + '">';
+            for (var v = 0; v <= yMax + 1e-6; v += step) {
+                s += '<line class="grid" x1="' + CL + '" x2="' + (CW - CR) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>';
+                s += '<text class="t" x="' + (CL - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + (v ? usdShort(v) : '$0') + '</text>';
+            }
+            s += yearTicks(yrs, X);
+            var g = '';
+            for (var t = 0; t <= total; t++) g += (t ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(LD.start * Math.pow(1 + LD.goal, t / 12)).toFixed(1);
+            var d = 'M' + X(0).toFixed(1) + ' ' + Y(LD.start).toFixed(1);
+            m.rows.forEach(function (row) { d += 'L' + X(row.t).toFixed(1) + ' ' + Y(row.acct).toFixed(1); });
+            s += '<path class="ld-area" d="' + d + 'L' + X(total).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(0).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z"/>';
+            s += '<path class="ld-goal" d="' + g + '"/><path class="ld-line" d="' + d + '"/>';
+            s += '<circle class="ld-dot" r="5" cx="' + X(total).toFixed(1) + '" cy="' + Y(m.end).toFixed(1) + '"/></svg>';
+            $('ld-chart').innerHTML = s;
+
+            // chart 2: risk per trade as a share of the account
+            var rTop = 0.025, RY = function (v) { return CT + (CH - CT - CB) * (1 - v / rTop); };
+            s = '<svg viewBox="0 0 ' + CW + ' ' + CH + '">';
+            [0, 0.005, 0.01, 0.015, 0.02, 0.025].forEach(function (v) {
+                s += '<line class="grid" x1="' + CL + '" x2="' + (CW - CR) + '" y1="' + RY(v).toFixed(1) + '" y2="' + RY(v).toFixed(1) + '"/>';
+                s += '<text class="t" x="' + (CL - 8) + '" y="' + (RY(v) + 4).toFixed(1) + '" text-anchor="end">' + trim(v * 100, 1) + '%</text>';
+            });
+            s += yearTicks(yrs, X);
+            s += '<line class="ceil-l" x1="' + CL + '" x2="' + (CW - CR) + '" y1="' + RY(LD.ceiling).toFixed(1) + '" y2="' + RY(LD.ceiling).toFixed(1) + '"/>';
+            s += '<text class="ceil-t" x="' + (CW - CR) + '" y="' + (RY(LD.ceiling) - 8).toFixed(1) + '" text-anchor="end">CEILING · 2%</text>';
+            d = ''; var a = 'M' + X(0).toFixed(1) + ' ' + RY(0).toFixed(1);
+            m.rows.forEach(function (row, i) {
+                d += (i ? 'L' : 'M') + X(row.t0).toFixed(1) + ' ' + RY(row.share).toFixed(1) + 'L' + X(row.t).toFixed(1) + ' ' + RY(row.share).toFixed(1);
+                a += 'L' + X(row.t0).toFixed(1) + ' ' + RY(row.share).toFixed(1) + 'L' + X(row.t).toFixed(1) + ' ' + RY(row.share).toFixed(1);
+            });
+            s += '<path class="ld-area" d="' + a + 'L' + X(total).toFixed(1) + ' ' + RY(0).toFixed(1) + 'Z"/><path class="ld-line ld-line--thin" d="' + d + '"/></svg>';
+            $('ld-risk-chart').innerHTML = s;
+
+            // every step
+            $('ld-rows').innerHTML = m.rows.map(function (row) {
+                return '<tr><td>' + row.k + (row.part ? ' (part)' : '') + '</td><td>' + span(row.t) + '</td><td>' + row.units + '</td><td>' + usd(row.risk) + '</td><td>' + (row.share * 100).toFixed(2) + '%</td><td>' + usd(row.profit) + '</td><td>' + usd(row.acct) + '</td></tr>';
+            }).join('');
+        };
+        Object.keys(ldEls).forEach(function (key) { ldEls[key].addEventListener('input', paintLadder); });
+        paintLadder();
     }
 })();

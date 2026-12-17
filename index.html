@@ -34,6 +34,7 @@
                 <li><a href="#edge">The Edge</a></li>
                 <li><a href="#scale">$10K to $50K</a></li>
                 <li><a href="#math">The 36% Math</a></li>
+                <li><a href="#ladder">The Ladder</a></li>
                 <li><a href="#ruin">The Risk</a></li>
                 <li><a href="#tripwires">The Tripwires</a></li>
                 <li class="nav__cta"><a class="btn btn--navy btn--sm" href="https://calendly.com/hd-ekantikcapital/30min" target="_blank" rel="noopener" style="opacity:1;color:#FAF8F5">Request a walkthrough</a></li>
@@ -249,8 +250,109 @@
         </div>
     </section>
 
+    <!-- ═══ THE COMPOUNDING LADDER ═══ -->
+    <section class="sec sec--warm" id="ladder">
+        <div class="wrap">
+            <div class="sec__head rv">
+                <h2>Size is earned. Never assumed.</h2>
+                <p class="lede">The 36% is not a rate applied to hope. It comes from a rule. Prove positive expectancy. Bank a profit buffer. Only then add one unit of size. Set the terms yourself and watch what they do.</p>
+            </div>
+
+            <div class="ev rv">
+                <div>
+                    <p class="eyebrow">Where it starts · positive expectancy</p>
+                    <p class="num ev__f">EV = (P<sub>W</sub> × A<sub>W</sub>) − (P<sub>L</sub> × A<sub>L</sub>)</p>
+                    <p class="ev__key"><span><b>P<sub>W</sub></b> chance of a win</span><span><b>A<sub>W</sub></b> average win</span><span><b>P<sub>L</sub></b> chance of a loss</span><span><b>A<sub>L</sub></b> average loss</span></p>
+                </div>
+                <div>
+                    <p class="ev__r"><span class="num">+0.51R</span><span>= (68.4% × 0.98R) − (31.6% × 0.50R)</span></p>
+                    <p>That is the record so far: 38 closed trades on the $10,000 model portfolio. A positive answer means the average trade earns, here about 51 cents for every dollar risked. Compounding is built on that number, and only while it holds.</p>
+                </div>
+            </div>
+
+            <div class="dial ladder on-navy rv" id="ladder-calc">
+                <div class="dial__head">
+                    <div>
+                        <h3>Set the terms. Watch them compound.</h3>
+                        <p>Each step, every unit of size banks one profit buffer. Then one unit is added, and only if the 2% ceiling allows it. The starting account is $50,000.</p>
+                    </div>
+                </div>
+
+                <div class="ladder__top">
+                    <div class="ladder__ctl">
+                        <div class="dial__ctl">
+                            <label for="ld-risk"><span>Risk per trade, each unit</span><output id="ld-risk-out" for="ld-risk">1% <small>$500</small></output></label>
+                            <input type="range" id="ld-risk" min="0.5" max="2" step="0.25" value="1" aria-valuetext="1 percent of the starting account, 500 dollars">
+                        </div>
+                        <div class="dial__ctl">
+                            <label for="ld-buf"><span>Profit buffer</span><output id="ld-buf-out" for="ld-buf">1× <small>$5,000</small></output></label>
+                            <input type="range" id="ld-buf" min="0.5" max="2" step="0.5" value="1" aria-valuetext="1 times the working stake, 5,000 dollars">
+                        </div>
+                        <div class="dial__ctl">
+                            <label for="ld-time"><span>Time to reach the buffer</span><output id="ld-time-out" for="ld-time">6 months</output></label>
+                            <input type="range" id="ld-time" min="3" max="12" step="1" value="6" aria-valuetext="6 months">
+                        </div>
+                        <div class="dial__ctl">
+                            <label for="ld-years"><span>Time frame for compounding</span><output id="ld-years-out" for="ld-years">10 years</output></label>
+                            <input type="range" id="ld-years" min="1" max="10" step="1" value="10" aria-valuetext="10 years">
+                        </div>
+                    </div>
+
+                    <div class="pyr" aria-label="Margin of safety, in three layers">
+                        <p class="pyr__title">Margin of safety, in three layers</p>
+                        <div class="pyr__row pyr__row--top">
+                            <span class="pyr__slab" id="ld-x-buf">1×</span>
+                            <div><p class="pyr__name">Compounding buffer <b id="ld-a-buf">$5,000</b></p><p>Profit banked before one more unit of size is added. Growth is paid for by gains.</p></div>
+                        </div>
+                        <div class="pyr__row pyr__row--mid">
+                            <span class="pyr__slab">1×</span>
+                            <div><p class="pyr__name">Positive expectancy <b id="ld-a-stake">$5,000</b></p><p>The working stake: ten trades of risk. Enough for the edge to ride out a losing run and show itself.</p></div>
+                        </div>
+                        <div class="pyr__row pyr__row--base">
+                            <span class="pyr__slab" id="ld-x-res">9×</span>
+                            <div><p class="pyr__name">Reserve <b id="ld-a-res">$45,000</b></p><p id="ld-res-note">Capital standing behind the stake. Inside the 6 to 10× working band.</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="readout readout--3" aria-live="polite">
+                    <div><dt>Account at the end</dt><dd id="ld-end">$930,000</dd></div>
+                    <div><dt>Compound growth a year</dt><dd id="ld-cagr">34.0%</dd></div>
+                    <div><dt>The 36% goal path, same years</dt><dd id="ld-goal">$1,082,328</dd></div>
+                    <div><dt>Size at the end</dt><dd id="ld-units">18 units</dd></div>
+                    <div><dt>Risk per trade, peak then end</dt><dd id="ld-share">2.0% → 1.1%</dd></div>
+                    <div><dt>Pace asked of each unit</dt><dd id="ld-pace">20R a year<small>The record has run at about 28R</small></dd></div>
+                </dl>
+                <p class="verdict" id="ld-verdict">Inside the record. Each unit is asked for 20R a year, and the record has run at about 28. The ladder ends behind the 36% goal path, with risk per trade never above 2.0% of the account.</p>
+
+                <div class="ladder__charts">
+                    <figure>
+                        <figcaption><span>Account value</span><span class="ladder__key"><i class="k k--ld"></i>The ladder<i class="k k--goal"></i>36% goal path</span></figcaption>
+                        <div class="dial__chart" id="ld-chart" aria-hidden="true"></div>
+                    </figure>
+                    <figure>
+                        <figcaption><span>Risk per trade, as a share of the account</span></figcaption>
+                        <div class="dial__chart" id="ld-risk-chart" aria-hidden="true"></div>
+                    </figure>
+                </div>
+
+                <details class="steps">
+                    <summary><span>See every step</span><span id="ld-total">Total profit $880,000, before fees and taxes</span></summary>
+                    <div class="steps__scroll" tabindex="0" role="region" aria-label="The ladder, step by step">
+                        <table>
+                            <thead><tr><th>Step</th><th>Ends at</th><th>Units</th><th>Risk per trade</th><th>Share of account</th><th>Profit banked</th><th>Account</th></tr></thead>
+                            <tbody id="ld-rows"></tbody>
+                        </table>
+                    </div>
+                </details>
+
+                <p class="fine" style="margin-top:22px">An arithmetic illustration. It is not a forecast and not a record of results. It assumes every profit buffer is banked on schedule, with no losing stretches, no step back in size, nothing withdrawn, and before fees and taxes. Real results arrive unevenly and include losses. One times (1×) is set at ten trades of risk: across 200,000 simulated five-year paths at the measured edge, the deepest drawdown was about ten trades of risk. The record's pace, about 28R a year, comes from 38 closed trades on the model portfolio and may not continue.</p>
+            </div>
+        </div>
+    </section>
+
     <!-- ═══ SHAPE OF A REAL EDGE ═══ -->
-    <section class="sec sec--warm" id="shape">
+    <section class="sec" id="shape">
         <div class="wrap">
             <div class="split">
                 <div class="rv">
@@ -536,6 +638,7 @@
                 <p><strong>About the record.</strong> Figures reflect 38 closed fills from April 3 to December 15, 2026 on a $10,000 model portfolio, as published on the Ekantik options dashboard, with alerts posted to a public Discord channel. A model portfolio is not live capital. Its results are hypothetical, are not reconciled to broker statements or audited, and may not reflect commissions, fees, slippage or liquidity limits. Thirty-eight fills in one market regime is a limited sample. Past performance is not indicative of, and does not guarantee, future results. The edge may weaken or disappear.</p>
                 <p><strong>The live account.</strong> The $50,000 account is a live demonstration account. Its results are not shown on this page. Model-portfolio dollar figures are not results of the live account. The 2% figure is a ceiling on premium paid per trade, measured against account value at entry.</p>
                 <p><strong>The 36% goal.</strong> 36% a year is a target. It is not a forecast, a track record or a promise. The "edge needed" figures are median outcomes from the simulation described below. The compounding chart is arithmetic: it assumes the goal is met every year with nothing withdrawn, before fees and taxes, and it ignores capacity limits as an account grows. No specific rate of return is promised or implied.</p>
+                <p><strong>The compounding ladder.</strong> The ladder is an arithmetic illustration that the visitor sets. Each step, every unit of size is assumed to bank one profit buffer on schedule; one unit is then added if total risk per trade stays within 2% of the account. It assumes no losing periods, no reduction in size, no withdrawals, and no fees or taxes, and it ignores capacity limits. It is not a forecast, a track record or a promise. Settings that ask for a faster pace than the record has shown are marked on the panel and have no support in the record.</p>
                 <p><strong>Risk-adjusted figures.</strong> The Sharpe estimate is trade-derived from 38 fills: mean R over the standard deviation of R, scaled by about 54 fills a year. Its 5th to 95th percentile range across resampled histories is 2.4 to 6.4. It is conditional on the edge persisting. Index, managed-futures, hedge-fund and Citadel Wellington figures are reported or estimated context, not audited. Aviation statistics are industry-reported (Airbus). Severe-loss estimates for other asset classes are approximate historical context.</p>
                 <p><strong>Simulation method.</strong> Risk and drawdown figures are Monte Carlo simulations: 200,000 five-year paths per setting, 54 fills a year, outcomes drawn independently from the record's realized R-multiples, a fixed fraction of current equity risked per trade, and losses capped at the premium paid. Weaker-edge worlds keep the recorded win and loss sizes and lower only the win rate. The Expression Gate is modeled as a stand-down when trailing-100-fill expectancy reaches zero, checked from the 80th fill. "Losing half" means the same thing in every figure: a 50% fall from the account's running peak. Where no simulated path reached it, we report the count, 0 of 200,000, and not a probability. Under the model's own assumptions that count supports a 95% upper bound of about 1 in 67,000, not zero. Real trades are not independent, and live results can be worse than any simulated path. "Engineered toward zero" describes a design and risk-management philosophy, not assurance that losses will be avoided.</p>
                 <p><strong>Hypothetical performance.</strong> Hypothetical results have inherent limitations. They are prepared with hindsight, involve no financial risk, and cannot account for all market factors. No representation is made that any account will or is likely to achieve profits or losses similar to those shown.</p>
