@@ -1,445 +1,128 @@
-// ===================================
-// Smooth Scroll & Navigation
-// ===================================
+// =====================================================
+// Ekantik Compounding Strategy · page behaviour
+//   1. Reveal-on-scroll
+//   2. Risk dial (figures precomputed by tools/edge_model.py)
+//   3. Live record strip, read from the public options journal
+// =====================================================
+(function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-document.addEventListener('DOMContentLoaded', function() {
-    // Smooth scroll for navigation links
-    const navLinks = document.querySelectorAll('a[href^="#"]');
-    
-    navLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            const targetId = this.getAttribute('href');
-            if (targetId === '#') return;
-            
-            const targetSection = document.querySelector(targetId);
-            if (targetSection) {
-                targetSection.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
-            }
-        });
-    });
-
-    // Mobile menu toggle
-    const hamburger = document.querySelector('.hamburger');
-    const navMenu = document.querySelector('.nav-menu');
-    
-    if (hamburger) {
-        hamburger.addEventListener('click', () => {
-            navMenu.style.display = navMenu.style.display === 'flex' ? 'none' : 'flex';
-        });
-    }
-
-    // Initialize all visualizations
-    initCompoundingChart();
-    initTieredChart();
-    initTaxComparisonChart();
-    populateTierTable();
-
-    // Add scroll animations
-    observeElements();
-});
-
-// ===================================
-// Compounding Chart (Hero Section)
-// ===================================
-
-function initCompoundingChart() {
-    const ctx = document.getElementById('compoundingChart');
-    if (!ctx) return;
-
-    const quarters = ['Q0', 'Q4', 'Q8', 'Q12', 'Q16', 'Q20', 'Q24'];
-    const values = [10000, 14000, 20000, 50000, 98000, 186000, 501000];
-
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: quarters,
-            datasets: [{
-                label: 'Portfolio Value',
-                data: values,
-                borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                borderWidth: 3,
-                fill: true,
-                tension: 0.4,
-                pointRadius: 6,
-                pointHoverRadius: 8,
-                pointBackgroundColor: '#10b981',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            plugins: {
-                legend: {
-                    display: false
-                },
-                tooltip: {
-                    backgroundColor: '#1e293b',
-                    titleColor: '#f1f5f9',
-                    bodyColor: '#cbd5e1',
-                    borderColor: '#334155',
-                    borderWidth: 1,
-                    padding: 12,
-                    displayColors: false,
-                    callbacks: {
-                        label: function(context) {
-                            return 'Value: $' + context.parsed.y.toLocaleString();
-                        }
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        color: '#94a3b8',
-                        callback: function(value) {
-                            return '$' + (value / 1000) + 'K';
-                        }
-                    },
-                    grid: {
-                        color: '#334155',
-                        drawBorder: false
-                    }
-                },
-                x: {
-                    ticks: {
-                        color: '#94a3b8'
-                    },
-                    grid: {
-                        color: '#334155',
-                        drawBorder: false
-                    }
-                }
-            }
-        }
-    });
-}
-
-// ===================================
-// Tiered Risk Scaling Chart
-// ===================================
-
-function initTieredChart() {
-    const ctx = document.getElementById('tieredChart');
-    if (!ctx) return;
-
-    // Data for 7 tiers over 24 quarters
-    const tierData = [
-        {quarter: 'Start', tier: 1, value: 10000, profit: 0, cumulative: 0, risk: 2.0, baseLock: 10000},
-        {quarter: 'Q1', tier: 1, value: 12000, profit: 2000, cumulative: 2000, risk: 2.0, baseLock: 10000},
-        {quarter: 'Q2', tier: 1, value: 14000, profit: 2000, cumulative: 4000, risk: 2.0, baseLock: 10000},
-        {quarter: 'Q3', tier: 2, value: 17000, profit: 3000, cumulative: 7000, risk: 2.5, baseLock: 14000},
-        {quarter: 'Q4', tier: 2, value: 20000, profit: 3000, cumulative: 10000, risk: 2.5, baseLock: 14000},
-        {quarter: 'Q5', tier: 3, value: 24500, profit: 4500, cumulative: 14500, risk: 3.0, baseLock: 20000},
-        {quarter: 'Q6', tier: 3, value: 29000, profit: 4500, cumulative: 19000, risk: 3.0, baseLock: 20000},
-        {quarter: 'Q7', tier: 4, value: 36000, profit: 7000, cumulative: 26000, risk: 3.5, baseLock: 30000},
-        {quarter: 'Q8', tier: 4, value: 43000, profit: 7000, cumulative: 33000, risk: 3.5, baseLock: 30000},
-        {quarter: 'Q9', tier: 4, value: 50000, profit: 7000, cumulative: 40000, risk: 3.5, baseLock: 30000},
-        {quarter: 'Q10', tier: 5, value: 61000, profit: 11000, cumulative: 51000, risk: 4.0, baseLock: 50000},
-        {quarter: 'Q11', tier: 5, value: 72000, profit: 11000, cumulative: 62000, risk: 4.0, baseLock: 50000},
-        {quarter: 'Q12', tier: 5, value: 83000, profit: 11000, cumulative: 73000, risk: 4.0, baseLock: 50000},
-        {quarter: 'Q13', tier: 5, value: 94000, profit: 11000, cumulative: 84000, risk: 4.0, baseLock: 50000},
-        {quarter: 'Q14', tier: 6, value: 116000, profit: 22000, cumulative: 106000, risk: 4.5, baseLock: 90000},
-        {quarter: 'Q15', tier: 6, value: 138000, profit: 22000, cumulative: 128000, risk: 4.5, baseLock: 90000},
-        {quarter: 'Q16', tier: 6, value: 160000, profit: 22000, cumulative: 150000, risk: 4.5, baseLock: 90000},
-        {quarter: 'Q17', tier: 6, value: 186000, profit: 26000, cumulative: 176000, risk: 4.5, baseLock: 90000},
-        {quarter: 'Q18', tier: 7, value: 231000, profit: 45000, cumulative: 221000, risk: 5.0, baseLock: 180000},
-        {quarter: 'Q19', tier: 7, value: 276000, profit: 45000, cumulative: 266000, risk: 5.0, baseLock: 180000},
-        {quarter: 'Q20', tier: 7, value: 321000, profit: 45000, cumulative: 311000, risk: 5.0, baseLock: 180000},
-        {quarter: 'Q21', tier: 7, value: 366000, profit: 45000, cumulative: 356000, risk: 5.0, baseLock: 180000},
-        {quarter: 'Q22', tier: 7, value: 411000, profit: 45000, cumulative: 401000, risk: 5.0, baseLock: 180000},
-        {quarter: 'Q23', tier: 7, value: 456000, profit: 45000, cumulative: 446000, risk: 5.0, baseLock: 180000},
-        {quarter: 'Q24', tier: 7, value: 501000, profit: 45000, cumulative: 491000, risk: 5.0, baseLock: 180000}
-    ];
-
-    const labels = tierData.map(d => d.quarter);
-    const portfolioValues = tierData.map(d => d.value);
-
-    // Create gradient colors for different tiers
-    const tierColors = [
-        '#3b82f6', // Tier 1 - Blue
-        '#06b6d4', // Tier 2 - Cyan
-        '#10b981', // Tier 3 - Green
-        '#f59e0b', // Tier 4 - Amber
-        '#f97316', // Tier 5 - Orange
-        '#ef4444', // Tier 6 - Red
-        '#a855f7'  // Tier 7 - Purple
-    ];
-
-    const backgroundColors = tierData.map(d => {
-        const alpha = 0.6;
-        const color = tierColors[d.tier - 1];
-        return color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
-    });
-
-    new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Portfolio Value',
-                data: portfolioValues,
-                backgroundColor: backgroundColors,
-                borderColor: tierData.map(d => tierColors[d.tier - 1]),
-                borderWidth: 2,
-                borderRadius: 6,
-                borderSkipped: false
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            plugins: {
-                legend: {
-                    display: false
-                },
-                tooltip: {
-                    backgroundColor: '#1e293b',
-                    titleColor: '#f1f5f9',
-                    bodyColor: '#cbd5e1',
-                    borderColor: '#334155',
-                    borderWidth: 1,
-                    padding: 12,
-                    callbacks: {
-                        title: function(context) {
-                            const index = context[0].dataIndex;
-                            return tierData[index].quarter + ' - Tier ' + tierData[index].tier;
-                        },
-                        label: function(context) {
-                            const index = context.dataIndex;
-                            const data = tierData[index];
-                            return [
-                                'Portfolio: $' + data.value.toLocaleString(),
-                                'Profit/Q: $' + data.profit.toLocaleString(),
-                                'Total Profit: $' + data.cumulative.toLocaleString(),
-                                'Risk: ' + data.risk + '%'
-                            ];
-                        }
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        color: '#94a3b8',
-                        callback: function(value) {
-                            return '$' + (value / 1000) + 'K';
-                        }
-                    },
-                    grid: {
-                        color: '#334155',
-                        drawBorder: false
-                    }
-                },
-                x: {
-                    ticks: {
-                        color: '#94a3b8',
-                        maxRotation: 45,
-                        minRotation: 45
-                    },
-                    grid: {
-                        color: '#334155',
-                        drawBorder: false,
-                        display: false
-                    }
-                }
-            }
-        }
-    });
-}
-
-// ===================================
-// Tax Comparison Chart
-// ===================================
-
-function initTaxComparisonChart() {
-    const ctx = document.getElementById('taxComparisonChart');
-    if (!ctx) return;
-
-    new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: ['Roth IRA', 'SPX Options (Section 1256)', 'Equity Options (Short-Term)'],
-            datasets: [{
-                label: 'After-Tax Amount',
-                data: [500000, 369000, 319000],
-                backgroundColor: [
-                    'rgba(168, 85, 247, 0.8)',
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(239, 68, 68, 0.8)'
-                ],
-                borderColor: [
-                    '#a855f7',
-                    '#3b82f6',
-                    '#ef4444'
-                ],
-                borderWidth: 2,
-                borderRadius: 8,
-                borderSkipped: false
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            plugins: {
-                legend: {
-                    display: false
-                },
-                tooltip: {
-                    backgroundColor: '#1e293b',
-                    titleColor: '#f1f5f9',
-                    bodyColor: '#cbd5e1',
-                    borderColor: '#334155',
-                    borderWidth: 1,
-                    padding: 12,
-                    callbacks: {
-                        label: function(context) {
-                            return 'After-Tax: $' + context.parsed.y.toLocaleString();
-                        }
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    max: 550000,
-                    ticks: {
-                        color: '#94a3b8',
-                        callback: function(value) {
-                            return '$' + (value / 1000) + 'K';
-                        }
-                    },
-                    grid: {
-                        color: '#334155',
-                        drawBorder: false
-                    }
-                },
-                x: {
-                    ticks: {
-                        color: '#94a3b8'
-                    },
-                    grid: {
-                        color: '#334155',
-                        drawBorder: false,
-                        display: false
-                    }
-                }
-            }
-        }
-    });
-}
-
-// ===================================
-// Populate Tier Table
-// ===================================
-
-function populateTierTable() {
-    const tableBody = document.getElementById('tierTableBody');
-    if (!tableBody) return;
-
-    const tierData = [
-        {quarter: 'Start', tier: 1, value: '$10,000', profit: '-', cumulative: '$0', risk: '2.0%', baseLock: '$10,000'},
-        {quarter: 'Q1', tier: 1, value: '$12,000', profit: '$2,000', cumulative: '$2,000', risk: '2.0%', baseLock: '$10,000'},
-        {quarter: 'Q2', tier: 1, value: '$14,000', profit: '$2,000', cumulative: '$4,000', risk: '2.0%', baseLock: '$10,000'},
-        {quarter: 'Q3', tier: 2, value: '$17,000', profit: '$3,000', cumulative: '$7,000', risk: '2.5%', baseLock: '$14,000'},
-        {quarter: 'Q4', tier: 2, value: '$20,000', profit: '$3,000', cumulative: '$10,000', risk: '2.5%', baseLock: '$14,000'},
-        {quarter: 'Q5', tier: 3, value: '$23,000', profit: '$4,500', cumulative: '$14,500', risk: '3.0%', baseLock: '$20,000'},
-        {quarter: 'Q6', tier: 3, value: '$29,000', profit: '$4,500', cumulative: '$19,000', risk: '3.0%', baseLock: '$20,000'},
-        {quarter: 'Q7', tier: 4, value: '$36,000', profit: '$7,000', cumulative: '$26,000', risk: '3.5%', baseLock: '$30,000'},
-        {quarter: 'Q8', tier: 4, value: '$43,000', profit: '$7,000', cumulative: '$33,000', risk: '3.5%', baseLock: '$30,000'},
-        {quarter: 'Q9', tier: 4, value: '$50,000', profit: '$7,000', cumulative: '$40,000', risk: '3.5%', baseLock: '$30,000'},
-        {quarter: 'Q10', tier: 5, value: '$61,500', profit: '$11,000', cumulative: '$51,000', risk: '4.0%', baseLock: '$50,000'},
-        {quarter: 'Q11', tier: 5, value: '$72,500', profit: '$11,000', cumulative: '$62,000', risk: '4.0%', baseLock: '$50,000'},
-        {quarter: 'Q12', tier: 5, value: '$83,000', profit: '$11,000', cumulative: '$73,000', risk: '4.0%', baseLock: '$50,000'},
-        {quarter: 'Q13', tier: 5, value: '$94,500', profit: '$11,000', cumulative: '$84,000', risk: '4.0%', baseLock: '$50,000'},
-        {quarter: 'Q14', tier: 6, value: '$116,000', profit: '$22,000', cumulative: '$106,000', risk: '4.5%', baseLock: '$90,000'},
-        {quarter: 'Q15', tier: 6, value: '$138,000', profit: '$22,000', cumulative: '$128,000', risk: '4.5%', baseLock: '$90,000'},
-        {quarter: 'Q16', tier: 6, value: '$160,000', profit: '$22,000', cumulative: '$150,000', risk: '4.5%', baseLock: '$90,000'},
-        {quarter: 'Q17', tier: 6, value: '$186,000', profit: '$27,000', cumulative: '$176,000', risk: '4.5%', baseLock: '$90,000'},
-        {quarter: 'Q18', tier: 7, value: '$231,000', profit: '$45,000', cumulative: '$221,000', risk: '5.0%', baseLock: '$180,000'},
-        {quarter: 'Q19', tier: 7, value: '$276,000', profit: '$45,000', cumulative: '$266,000', risk: '5.0%', baseLock: '$180,000'},
-        {quarter: 'Q20', tier: 7, value: '$321,000', profit: '$45,000', cumulative: '$311,000', risk: '5.0%', baseLock: '$180,000'},
-        {quarter: 'Q21', tier: 7, value: '$366,000', profit: '$45,000', cumulative: '$356,000', risk: '5.0%', baseLock: '$180,000'},
-        {quarter: 'Q22', tier: 7, value: '$411,000', profit: '$45,000', cumulative: '$401,000', risk: '5.0%', baseLock: '$180,000'},
-        {quarter: 'Q23', tier: 7, value: '$456,000', profit: '$45,000', cumulative: '$446,000', risk: '5.0%', baseLock: '$180,000'},
-        {quarter: 'Q24', tier: 7, value: '$501,000', profit: '$45,000', cumulative: '$491,000', risk: '5.0%', baseLock: '$190,000'}
-    ];
-
-    const tierBadgeColors = {
-        1: 'tier-1',
-        2: 'tier-2',
-        3: 'tier-3',
-        4: 'tier-4',
-        5: 'tier-5',
-        6: 'tier-6',
-        7: 'tier-7'
-    };
-
-    tierData.forEach(data => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${data.quarter}</td>
-            <td><span class="tier-badge ${tierBadgeColors[data.tier]}">${data.tier}</span></td>
-            <td>${data.value}</td>
-            <td>${data.profit}</td>
-            <td>${data.cumulative}</td>
-            <td>${data.risk}</td>
-            <td>${data.baseLock}</td>
-        `;
-        tableBody.appendChild(row);
-    });
-}
-
-// ===================================
-// Scroll Animations
-// ===================================
-
-function observeElements() {
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-            }
-        });
-    }, observerOptions);
-
-    // Observe stat cards
-    document.querySelectorAll('.stat-card, .principle-card, .management-card, .trade-card, .tax-card').forEach(el => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(30px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(el);
-    });
-}
-
-// ===================================
-// Navbar Scroll Effect
-// ===================================
-
-let lastScroll = 0;
-window.addEventListener('scroll', () => {
-    const navbar = document.querySelector('.navbar');
-    const currentScroll = window.pageYOffset;
-
-    if (currentScroll > 100) {
-        navbar.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.6)';
+    // ── 1. Reveal on scroll ─────────────────────────────────────────
+    var revealEls = [].slice.call(document.querySelectorAll('.rv'));
+    if (reduced || !('IntersectionObserver' in window)) {
+        revealEls.forEach(function (el) { el.classList.add('in'); });
     } else {
-        navbar.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.5)';
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+            });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        revealEls.forEach(function (el) { io.observe(el); });
     }
 
-    lastScroll = currentScroll;
-});
+    // ── 2. Risk dial ────────────────────────────────────────────────
+    // Each stop: [1-in-100 drawdown, paths of 200,000 that lost half, deepest drawdown]
+    var PATHS = 200000, ACCOUNT = 50000, CEILING_INDEX = 3;
+    var STOPS = [0.005, 0.01, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05, 0.075, 0.1, 0.15, 0.2];
+    var DIAL = {"measured":[[0.027,0,0.0525],[0.0537,0,0.0967],[0.0796,0,0.1417],[0.1053,0,0.1795],[0.1302,0,0.2466],[0.1544,0,0.3188],[0.2019,0,0.3594],[0.2446,0,0.4664],[0.3503,18,0.5556],[0.4406,386,0.6603],[0.5958,14446,0.8145],[0.7135,73490,0.9157]],"half":[[0.0515,0,0.1151],[0.1003,0,0.1924],[0.1476,0,0.3088],[0.1923,0,0.3382],[0.2353,0,0.4195],[0.2774,0,0.4888],[0.354,23,0.5646],[0.4233,262,0.6567],[0.5714,8353,0.8065],[0.686,42553,0.9004],[0.8428,153255,0.9845],[0.9266,195794,0.9967]],"zero":[[0.1688,0,0.258],[0.3103,0,0.4588],[0.4293,181,0.5851],[0.5299,4031,0.7149],[0.6128,16995,0.8189],[0.685,38445,0.8497],[0.7911,88102,0.9182],[0.8632,130634,0.959],[0.9549,185654,0.9939],[0.9864,198133,0.9992],[0.999,199991,1.0],[1.0,200000,1.0]]};
+    var WORLD_NAME = { measured: 'the edge as measured', half: 'half the measured edge', zero: 'no edge at all' };
+
+    var chartEl = $('dial-chart'), slider = $('dial-risk');
+    if (chartEl && slider) {
+        var W = 560, H = 330, L = 48, R = 14, T = 34, B = 36;
+        var n = STOPS.length;
+        var X = function (i) { return L + (W - L - R) * i / (n - 1); };
+        var Y = function (v) { return T + (H - T - B) * (1 - v); };
+        var pct = function (f) { var p = f * 100; return (p % 1 ? p.toFixed(1) : p.toFixed(0)) + '%'; };
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+            svg += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+            svg += '<text class="t" x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v ? '−' : '') + (v * 100) + '%</text>';
+        });
+        svg += '<rect class="ceil" x="' + L + '" y="' + T + '" width="' + (X(CEILING_INDEX) - L) + '" height="' + (H - T - B) + '"/>';
+        svg += '<line class="ceil-l" x1="' + X(CEILING_INDEX) + '" x2="' + X(CEILING_INDEX) + '" y1="' + T + '" y2="' + (H - B) + '"/>';
+        svg += '<text class="ceil-t" x="' + (X(CEILING_INDEX) + 8) + '" y="' + (T + 14) + '">CEILING · 2%</text>';
+        svg += '<line class="half" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0.5) + '" y2="' + Y(0.5) + '"/>';
+        svg += '<text class="half-t" x="' + (W - R) + '" y="' + (Y(0.5) - 7) + '" text-anchor="end">HALF THE ACCOUNT</text>';
+        STOPS.forEach(function (f, i) {
+            if (i % 2 === 1 || i === 0) svg += '<text class="t" x="' + X(i) + '" y="' + (H - B + 18) + '" text-anchor="middle">' + pct(f) + '</text>';
+        });
+        Object.keys(DIAL).forEach(function (w) {
+            var d = DIAL[w].map(function (s, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(s[0]).toFixed(1); }).join('');
+            svg += '<path class="ln" data-w="' + w + '" d="' + d + '"/>';
+        });
+        svg += '<line class="pick-l" id="pick-l" x1="0" x2="0" y1="0" y2="' + (H - B) + '"/><circle class="pick" id="pick" r="8" cx="0" cy="0"/>';
+        svg += '<text class="t" x="' + L + '" y="14">1-in-100 drawdown over five years, by risk per trade</text></svg>';
+        chartEl.innerHTML = svg;
+
+        var world = 'measured';
+        var buttons = [].slice.call(document.querySelectorAll('.seg button'));
+        var odds = function (hits) {
+            if (!hits) return '< 1 in ' + PATHS.toLocaleString('en-US');
+            var p = hits / PATHS;
+            if (p >= 0.995) return '> 99%';
+            if (p >= 0.01) return (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%';
+            var one = PATHS / hits, mag = Math.pow(10, Math.floor(Math.log10(one)) - 1);
+            return '1 in ' + (Math.round(one / mag) * mag).toLocaleString('en-US');
+        };
+        var paint = function () {
+            var i = +slider.value, f = STOPS[i], s = DIAL[world][i];
+            $('dial-out').textContent = pct(f);
+            slider.setAttribute('aria-valuetext', pct(f).replace('%', ' percent') + ' of the account per trade');
+            $('ro-cost').textContent = '$' + Math.round(ACCOUNT * f).toLocaleString('en-US');
+            $('ro-streak').textContent = Math.ceil(Math.log(0.5) / Math.log(1 - f));
+            $('ro-dd').textContent = '−' + (s[0] * 100).toFixed(s[0] < 0.2 ? 1 : 0) + '%';
+            $('ro-ruin').textContent = odds(s[1]);
+            $('pick').setAttribute('cx', X(i)); $('pick').setAttribute('cy', Y(s[0]));
+            $('pick-l').setAttribute('x1', X(i)); $('pick-l').setAttribute('x2', X(i)); $('pick-l').setAttribute('y1', Y(s[0]));
+            [].forEach.call(chartEl.querySelectorAll('.ln'), function (p) { p.classList.toggle('on', p.getAttribute('data-w') === world); });
+            var v = $('dial-verdict'), over = i > CEILING_INDEX, deep = '−' + Math.round(s[2] * 100) + '%';
+            var msg;
+            if (!over && world === 'measured') msg = (i === CEILING_INDEX ? 'At the ceiling' : 'Inside the ceiling') + ', with the edge as measured. The worst path in 200,000 lost ' + deep.slice(1) + '.';
+            else if (!over && world === 'half') msg = 'Half the edge gone, and still no path in 200,000 lost half. The worst lost ' + deep.slice(1) + '.';
+            else if (!over) msg = 'No edge and no tripwire. ' + (s[1] ? 'Now the account can lose half. ' : 'The drawdowns deepen. ') + 'This is the world the tripwires are built to end early.';
+            else if (world === 'measured') msg = 'Above the ceiling. We do not trade here' + (s[1] ? ', and this is why: losing half is now on the table.' : '. The margin for error is thinner with every step.');
+            else msg = 'Above the ceiling, with ' + WORLD_NAME[world] + '. ' + (s[1] ? 'Losing half is a live possibility.' : 'The cushion is nearly gone.') + ' This is where accounts are lost.';
+            v.textContent = msg;
+            v.setAttribute('data-tone', (over || (world === 'zero' && s[1])) ? 'warn' : 'ok');
+        };
+        slider.style.setProperty('--ceil', (CEILING_INDEX / (n - 1) * 100) + '%');
+        slider.addEventListener('input', paint);
+        buttons.forEach(function (b) {
+            b.addEventListener('click', function () {
+                world = b.getAttribute('data-world');
+                buttons.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+                paint();
+            });
+        });
+        paint();
+    }
+
+    // ── 3. Live record strip ────────────────────────────────────────
+    // The page's analysis is a dated snapshot. This strip alone follows the
+    // public journal, so a visitor always sees the current record.
+    var JOURNAL = 'https://accelerator.ekantikcapital.com/data/options_trades.json';
+    var SNAPSHOT_FILLS = 38;
+    if (window.fetch && $('rec-n')) {
+        fetch(JOURNAL, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (all) {
+            var t = (Array.isArray(all) ? all : []).filter(function (x) { return x && x.outcome !== 'Open'; });
+            if (t.length < SNAPSHOT_FILLS) return;
+            var gp = 0, gl = 0, wins = 0, rs = 0, rn = 0;
+            t.forEach(function (x) {
+                var pl = +x.dollar_pl || 0;
+                if (pl > 0) { wins++; gp += pl; } else { gl -= pl; }
+                if (x.risk_dollars > 0) { rs += pl / x.risk_dollars; rn++; }
+            });
+            var exp = rn ? rs / rn : 0;
+            $('rec-n').textContent = t.length;
+            $('rec-wr').textContent = (wins / t.length * 100).toFixed(1) + '%';
+            $('rec-pf').textContent = gl > 0 ? (gp / gl).toFixed(2) : '∞';
+            $('rec-exp').textContent = (exp < 0 ? '−$' : '+$') + Math.abs(exp).toFixed(2);
+            $('rec-dot').classList.add('dot--live');
+            $('rec-status').lastChild.textContent = '$10,000 model portfolio · live from the journal';
+            if ($('prog-n')) { $('prog-n').textContent = t.length; $('prog-fill').style.setProperty('--w', Math.min(100, t.length) + '%'); }
+        }).catch(function () { /* keep the dated snapshot */ });
+    }
+})();
