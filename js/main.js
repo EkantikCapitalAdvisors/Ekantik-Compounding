@@ -60,7 +60,7 @@
         var world = 'measured';
         var buttons = [].slice.call(document.querySelectorAll('.seg button'));
         var odds = function (hits) {
-            if (!hits) return '< 1 in ' + PATHS.toLocaleString('en-US');
+            if (!hits) return '0 of ' + PATHS.toLocaleString('en-US');   // an observed count, not a probability bound
             var p = hits / PATHS;
             if (p >= 0.995) return '> 99%';
             if (p >= 0.01) return (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%';

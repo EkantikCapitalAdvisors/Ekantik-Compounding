@@ -281,13 +281,13 @@
         <div class="wrap">
             <div class="sec__head rv">
                 <h2>Ruin, engineered toward zero.</h2>
-                <p class="lede">Not "we try to avoid ruin." A computed number: 200,000 simulated five-year paths, every trade at the 2% ceiling.</p>
+                <p class="lede">Not "we try to avoid ruin." A computed result: 200,000 simulated five-year paths, every trade at the 2% ceiling.</p>
             </div>
 
             <div class="ruin-top">
                 <div class="rv">
-                    <span class="num ruin__big">&lt; 1<small>in</small>200,000</span>
-                    <p class="ruin__cap">The simulated chance of losing half the account in five years, if the edge is real. Not one of the 200,000 paths got there.</p>
+                    <span class="num ruin__big">0<small>of</small>200,000</span>
+                    <p class="ruin__cap">Simulated five-year paths that lost half the account, if the edge is real. Not one. That is what the model observed, not a guarantee.</p>
                 </div>
                 <div class="stat3 rv" data-d="1">
                     <div><span class="num">35</span><span>full losses in a row to halve the account at 2% a trade. <strong>The longest losing run on record is 3.</strong></span></div>
@@ -321,7 +321,7 @@
                             <div><dt>Most one trade can cost</dt><dd id="ro-cost">$1,000</dd></div>
                             <div><dt>Full losses in a row to halve it</dt><dd id="ro-streak">35</dd></div>
                             <div><dt>1-in-100 drawdown, five years</dt><dd id="ro-dd">−10.5%</dd></div>
-                            <div><dt>Chance of losing half, five years</dt><dd id="ro-ruin">&lt; 1 in 200,000</dd></div>
+                            <div><dt>Simulated paths that lost half, five years</dt><dd id="ro-ruin">0 of 200,000</dd></div>
                         </dl>
                         <p class="verdict" id="dial-verdict">At the ceiling, with the edge as measured. The worst path in 200,000 lost 18%.</p>
                     </div>
@@ -341,7 +341,7 @@
                         <li><span>Venture, per deal</span><span class="bars__track"><span class="bars__fill" style="--w:61.1%"></span></span><span class="bars__val">~55%</span></li>
                         <li><span>Retail trading</span><span class="bars__track"><span class="bars__fill" style="--w:100%"></span></span><span class="bars__val">~90%</span></li>
                     </ul>
-                    <p class="fine" style="margin-top:16px">The strategy figure is simulated and assumes the edge is real. The rest are rough historical estimates, for context.</p>
+                    <p class="fine" style="margin-top:16px">The strategy figure is simulated (0 of 200,000 paths) and assumes the edge is real. The rest are rough historical estimates, for context.</p>
                 </div>
                 <div class="avi rv" data-d="1">
                     <p class="eyebrow">Aviation already did this</p>
@@ -407,7 +407,7 @@
                     <span class="num world__big">Years</span>
                     <p>A risk-capped edge, left to compound for as long as it keeps passing its own tests.</p>
                     <ul>
-                        <li><span>Chance of losing half, five years</span><b>&lt; 1 in 200,000</b></li>
+                        <li><span>Paths that lost half, five years</span><b>0 of 200,000</b></li>
                         <li><span>Tripwire fired by mistake</span><b>0 of 200,000</b></li>
                     </ul>
                 </div>
@@ -419,7 +419,7 @@
                     <ul>
                         <li><span>Stand-down, typically</span><b>~18 months in</b></li>
                         <li><span>Typical loss at stand-down</span><b>about 16%</b></li>
-                        <li><span>Chance of losing half</span><b>3 in 200,000</b></li>
+                        <li><span>Paths that lost half before stand-down</span><b>4 of 200,000</b></li>
                     </ul>
                 </div>
             </div>
@@ -537,7 +537,7 @@
                 <p><strong>The live account.</strong> The $50,000 account is a live demonstration account. Its results are not shown on this page. Model-portfolio dollar figures are not results of the live account. The 2% figure is a ceiling on premium paid per trade, measured against account value at entry.</p>
                 <p><strong>The 36% goal.</strong> 36% a year is a target. It is not a forecast, a track record or a promise. The "edge needed" figures are median outcomes from the simulation described below. The compounding chart is arithmetic: it assumes the goal is met every year with nothing withdrawn, before fees and taxes, and it ignores capacity limits as an account grows. No specific rate of return is promised or implied.</p>
                 <p><strong>Risk-adjusted figures.</strong> The Sharpe estimate is trade-derived from 38 fills: mean R over the standard deviation of R, scaled by about 54 fills a year. Its 5th to 95th percentile range across resampled histories is 2.4 to 6.4. It is conditional on the edge persisting. Index, managed-futures, hedge-fund and Citadel Wellington figures are reported or estimated context, not audited. Aviation statistics are industry-reported (Airbus). Severe-loss estimates for other asset classes are approximate historical context.</p>
-                <p><strong>Simulation method.</strong> Risk and drawdown figures are Monte Carlo simulations: 200,000 five-year paths per setting, 54 fills a year, outcomes drawn independently from the record's realized R-multiples, a fixed fraction of current equity risked per trade, and losses capped at the premium paid. Weaker-edge worlds keep the recorded win and loss sizes and lower only the win rate. The Expression Gate is modeled as a stand-down when trailing-100-fill expectancy reaches zero, checked from the 80th fill. Real trades are not independent, and live results can be worse than any simulated path. "Engineered toward zero" describes a design and risk-management philosophy, not assurance that losses will be avoided.</p>
+                <p><strong>Simulation method.</strong> Risk and drawdown figures are Monte Carlo simulations: 200,000 five-year paths per setting, 54 fills a year, outcomes drawn independently from the record's realized R-multiples, a fixed fraction of current equity risked per trade, and losses capped at the premium paid. Weaker-edge worlds keep the recorded win and loss sizes and lower only the win rate. The Expression Gate is modeled as a stand-down when trailing-100-fill expectancy reaches zero, checked from the 80th fill. "Losing half" means the same thing in every figure: a 50% fall from the account's running peak. Where no simulated path reached it, we report the count, 0 of 200,000, and not a probability. Under the model's own assumptions that count supports a 95% upper bound of about 1 in 67,000, not zero. Real trades are not independent, and live results can be worse than any simulated path. "Engineered toward zero" describes a design and risk-management philosophy, not assurance that losses will be avoided.</p>
                 <p><strong>Hypothetical performance.</strong> Hypothetical results have inherent limitations. They are prepared with hindsight, involve no financial risk, and cannot account for all market factors. No representation is made that any account will or is likely to achieve profits or losses similar to those shown.</p>
                 <p><strong>Risk of loss.</strong> Trading options involves substantial risk and is not suitable for every investor. A long option can lose its entire premium. Only risk capital should be used.</p>
             </div>

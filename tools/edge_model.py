@@ -18,6 +18,10 @@ Method (also stated in the page disclosures):
     only the win rate until expectancy hits the stated level.
   * Expression Gate: trading stops when trailing-100-fill expectancy
     (all fills until there are 100) is at or below zero, checked from fill 80.
+  * "Losing half" means one thing everywhere: a 50% fall from the account's
+    running peak. simulate() and gate() both count it that way.
+  * Zero hits in N paths is reported as a count, not as a probability bound.
+    It supports a one-sided 95% upper bound of about 3 / N (the rule of three).
 """
 import json, math, re, sys, datetime as dt
 from pathlib import Path
@@ -122,7 +126,7 @@ def simulate(rng, R, p, f, n_trades, paths=PATHS, chunk=50_000):
 
 
 def gate(rng, R, p, f, n_trades, paths=PATHS, window=100, start_at=80, chunk=50_000):
-    tripped, at_fill, dd_at, end = [], [], [], []
+    tripped, at_fill, mdd, end = [], [], [], []
     for s in range(0, paths, chunk):
         k = min(chunk, paths - s)
         r = draw(rng, R, p, (k, n_trades)).astype(np.float64)
@@ -135,19 +139,21 @@ def gate(rng, R, p, f, n_trades, paths=PATHS, window=100, start_at=80, chunk=50_
         idx = np.where(hit, fire.argmax(axis=1), n_trades - 1)
         eq = np.cumprod(1 + f * r, axis=1)
         final = eq[np.arange(k), idx]
-        # deepest point reached before the stand-down
+        # deepest peak-to-trough drawdown up to the stand-down: the same measure simulate() uses
         mask = np.arange(n_trades)[None, :] <= idx[:, None]
-        low = np.where(mask, eq, np.inf).min(axis=1)
-        tripped.append(hit); at_fill.append(idx + 1); dd_at.append(1 - np.minimum(low, 1.0)); end.append(final)
-    tripped, at_fill, dd_at, end = map(np.concatenate, (tripped, at_fill, dd_at, end))
+        peak = np.maximum(np.maximum.accumulate(eq, axis=1), 1.0)
+        dd = np.where(mask, 1 - eq / peak, 0.0).max(axis=1)
+        tripped.append(hit); at_fill.append(idx + 1); mdd.append(dd); end.append(final)
+    tripped, at_fill, mdd, end = map(np.concatenate, (tripped, at_fill, mdd, end))
     t = tripped
     return {
         "p_trip": float(t.mean()),
         "median_fills_to_trip": float(np.median(at_fill[t])) if t.any() else None,
         "median_loss_at_trip": float(np.median(1 - end[t])) if t.any() else None,
         "p95_loss_at_trip": float(np.percentile(1 - end[t], 95)) if t.any() else None,
-        "worst_low_1_in_100": float(np.percentile(dd_at, 99)),
-        "p_low_50": float((dd_at >= 0.5).mean()),
+        "dd_1_in_100": float(np.percentile(mdd, 99)),
+        "p_dd_50": float((mdd >= 0.50).mean()),
+        "n_dd_50": int((mdd >= 0.50).sum()),
     }
 
 
@@ -200,6 +206,10 @@ def main():
     out["win_rate_needed_at_ceiling"] = float(win_rate_for(need, R))
 
     out["gate"] = {w: gate(rng, R, worlds[w], CEILING, n) for w in ("measured", "half", "zero", "negative")}
+
+    # Zero hits in PATHS trials: one-sided 95% upper bound on the true rate (rule of three).
+    upper = 1 - 0.05 ** (1 / PATHS)
+    out["zero_hit_upper_bound_95"] = {"rate": upper, "one_in": round(1 / upper)}
 
     out["goal_path_usd"] = [round(LIVE_ACCOUNT * (1 + GOAL) ** y) for y in range(0, 11)]
     out["doubling_years"] = math.log(2) / math.log(1 + GOAL)
