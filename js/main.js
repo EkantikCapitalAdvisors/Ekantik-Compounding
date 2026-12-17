@@ -2,7 +2,7 @@
 // Ekantik Compounding Strategy · page behaviour
 //   1. Reveal-on-scroll
 //   2. Risk dial (figures precomputed by tools/edge_model.py)
-//   3. Live record strip, read from the public options journal
+//   3. Live record strip and latest alert, read from the public options journal
 //   4. Compounding ladder (arithmetic illustration the visitor sets)
 // =====================================================
 (function () {
@@ -106,6 +106,22 @@
     // public journal, so a visitor always sees the current record.
     var JOURNAL = 'https://accelerator.ekantikcapital.com/data/options_trades.json';
     var SNAPSHOT_FILLS = 38;
+    // The example alert in "Try the edge" is whichever alert closed most recently,
+    // win or loss. Journal text is written with textContent only.
+    var MODEL = 10000, MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var showAlert = function (x) {
+        if (!$('al-name') || !x || !x.ticker || !(x.risk_dollars > 0) || !(+x.entry_price > 0)) return;
+        var d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(x.trade_date || ''));
+        if (!d || !MONTHS[d[1] - 1]) return;
+        var pl = +x.dollar_pl || 0, r = pl / x.risk_dollars, sign = pl < 0 ? '−' : '+';
+        var name = [String(x.ticker).slice(0, 8) + (x.strike ? ' ' + x.strike : '') + (x.option_type ? ' ' + String(x.option_type).slice(0, 4) : ''), x.expiry ? String(x.expiry).slice(0, 12) : ''].filter(Boolean).join(' · ');
+        $('al-tag').textContent = 'The latest closed alert · ' + MONTHS[d[1] - 1] + ' ' + (+d[2]) + ', ' + d[3];
+        $('al-name').textContent = name;
+        $('al-entry').textContent = (x.direction ? String(x.direction).slice(0, 8) : 'Buy') + ' at $' + (+x.entry_price).toFixed(2);
+        $('al-risk').textContent = '$' + Math.round(x.risk_dollars).toLocaleString('en-US') + ' · ' + (x.risk_dollars / MODEL * 100).toFixed(1) + '% of the $10,000 model';
+        $('al-result').textContent = sign + '$' + Math.abs(Math.round(pl)).toLocaleString('en-US') + ' · ' + sign + Math.abs(r).toFixed(2) + 'R';
+        $('al-dot').classList.add('dot--live');
+    };
     if (window.fetch && $('rec-n')) {
         fetch(JOURNAL, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (all) {
             var t = (Array.isArray(all) ? all : []).filter(function (x) { return x && x.outcome !== 'Open'; });
@@ -124,6 +140,7 @@
             $('rec-dot').classList.add('dot--live');
             $('rec-status').lastChild.textContent = '$10,000 model portfolio · live from the journal';
             if ($('prog-n')) { $('prog-n').textContent = t.length; $('prog-fill').style.setProperty('--w', Math.min(100, t.length) + '%'); }
+            showAlert(t[t.length - 1]);
         }).catch(function () { /* keep the dated snapshot */ });
     }
 

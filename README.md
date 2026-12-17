@@ -34,6 +34,8 @@ Source: the public options journal behind
   larger buffer always compounds more slowly. Constants sit in `LD` in `js/main.js`: the
   $50,000 start, 1x = ten trades of risk, and the record's pace (+0.514R x 54.2 fills = about
   27.8R a year). The edge can be set weaker than the record, never stronger.
+- **Try the edge** links to the Discord alerts and shows the most recently closed alert from
+  the journal, win or loss. It is read live in the browser, with the dated snapshot as fallback.
 - **The hero strip** fetches the live journal in the browser and falls back to the dated
   snapshot if it cannot be reached. Everything else on the page is the dated snapshot.
 
